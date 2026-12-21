@@ -3,7 +3,7 @@
   'use strict';
 
   const Thai = window.ThaiEngine;
-  const STORAGE_KEY = 'platen_thai_state_v6';
+  const STORAGE_KEY = 'platen_thai_state_v7';
 
   // Ensure Three.js loaded cleanly
   if (typeof THREE === 'undefined') {
@@ -121,6 +121,7 @@
         colorway: scene.colorwayKey,
         paperStyle: paper.paperStyle,
         fontStyle: paper.fontStyle,
+        fontScale: paper.fontScale,
         spacingMode: paper.spacingMode,
         inkColor: paper.inkColor,
         boldMode: paper.boldMode,
@@ -149,6 +150,7 @@
       if (saved.colorway) scene.setColorway(saved.colorway);
       if (saved.paperStyle) paper.setPaperStyle(saved.paperStyle);
       if (saved.fontStyle) paper.setFontStyle(saved.fontStyle);
+      if (typeof saved.fontScale === 'number') paper.setFontScale(saved.fontScale);
       if (saved.spacingMode) paper.setSpacingMode(saved.spacingMode);
       if (saved.inkColor) {
         paper.setInkColor(saved.inkColor);
@@ -558,6 +560,10 @@
     });
     const fontSel = $('font-select');
     if (fontSel) fontSel.value = paper.fontStyle;
+    const sizeSl = $('size-slider');
+    if (sizeSl) sizeSl.value = String(paper.fontScale);
+    const sizeLb = $('size-label');
+    if (sizeLb) sizeLb.textContent = `${Math.round(paper.fontScale * 100)}%`;
     const tb = $('toggle-bold');
     if (tb) tb.checked = paper.boldMode;
     const db = $('demo-bold-text');
@@ -812,6 +818,16 @@
     scene.syncCarriageImmediate();
     saveState();
     showToast(`Font: ${e.target.options[e.target.selectedIndex].text}`, 1200);
+  });
+
+  $('size-slider').addEventListener('input', (e) => {
+    const scale = parseFloat(e.target.value);
+    paper.setFontScale(scale);
+    scene.syncCarriageImmediate();
+    const sizeLb = $('size-label');
+    if (sizeLb) sizeLb.textContent = `${Math.round(scale * 100)}%`;
+    updateStatus();
+    saveState();
   });
 
   $('toggle-overtype').addEventListener('change', (e) => {

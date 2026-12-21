@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=Mali:wght@400;500;700&family=Noto+Serif+Thai:wght@400;600;700&family=Playfair+Display:wght@500;600&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=7" />
+  <link rel="stylesheet" href="style.css?v=8" />
 </head>
 <body>
   <canvas id="viewport"></canvas>
@@ -74,6 +74,14 @@
         <option value="sarabun">Sarabun (Classic Document)</option>
         <option value="mali">Mali (Cozy Handwritten)</option>
       </select>
+    </div>
+
+    <div class="setting-row">
+      <div class="setting-label">
+        <span>Text Size (ขนาดตัวอักษร)</span>
+        <strong id="size-label" style="color:var(--accent)">100%</strong>
+      </div>
+      <input type="range" id="size-slider" min="0.6" max="1.8" step="0.05" value="1.0" />
     </div>
 
     <div class="setting-row">
@@ -280,10 +288,10 @@
 
   <!-- Three.js r147 UMD build (works directly from file:// AND http://localhost!) -->
   <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
-  <script src="js/thai.js?v=7"></script>
-  <script src="js/audio.js?v=7"></script>
-  <script src="js/paper.js?v=7"></script>
-  <script src="js/scene.js?v=7"></script>
-  <script src="js/app.js?v=7"></script>
+  <script src="js/thai.js?v=8"></script>
+  <script src="js/audio.js?v=8"></script>
+  <script src="js/paper.js?v=8"></script>
+  <script src="js/scene.js?v=8"></script>
+  <script src="js/app.js?v=8"></script>
 </body>
 </html>

@@ -109,11 +109,13 @@
 
       this.paperStyle = opts.paperStyle || 'cream';
       this.fontStyle = opts.fontStyle || 'plex';
+      this.fontScale = opts.fontScale || 1.0; // 0.60 to 1.80
       this.spacingMode = opts.spacingMode || 'natural'; // 'natural' | 'grid'
       this.uniformMode = opts.uniformMode !== undefined ? Boolean(opts.uniformMode) : true; // crisp uniform text overall!
       this.boldMode = Boolean(opts.boldMode);
       this.inkColor = 'black'; // any key of INK_COLORS
       this.overtypeMode = false;
+      this._recomputeLineMetrics();
 
       // Primary displayed canvas (bound to Three.js CanvasTexture)
       this.canvas = document.createElement('canvas');
@@ -144,10 +146,20 @@
       this.renderAll();
     }
 
+    _recomputeLineMetrics() {
+      this.lineHeight = Math.max(48, Math.round(82 * this.fontScale));
+      this.maxLines = Math.max(8, Math.floor((this.height - this.marginTop - 140) / this.lineHeight));
+    }
+
+    getFontSize() {
+      const f = FONT_STYLES[this.fontStyle] || FONT_STYLES.plex;
+      return Math.round(f.size * this.fontScale);
+    }
+
     getFontString() {
       const f = FONT_STYLES[this.fontStyle] || FONT_STYLES.plex;
       const w = this.boldMode ? (f.boldWeight || '700') : f.weight;
-      return `${w} ${f.size}px ${f.family}`;
+      return `${w} ${this.getFontSize()}px ${f.family}`;
     }
 
     getFontDef() {
@@ -168,6 +180,15 @@
     setFontStyle(style) {
       if (!FONT_STYLES[style]) return;
       this.fontStyle = style;
+      this.renderAll();
+    }
+
+    setFontScale(scale) {
+      const s = Math.max(0.6, Math.min(1.8, Number(scale) || 1.0));
+      this.fontScale = s;
+      this._recomputeLineMetrics();
+      this.cursorLine = Math.min(this.cursorLine, this.maxLines - 1);
+      this.rebuildBackground();
       this.renderAll();
     }
 
@@ -279,8 +300,9 @@
     layoutLine(line) {
       const ctx = this.ctx;
       const f = this.getFontDef();
+      const fSize = this.getFontSize();
       ctx.font = this.getFontString();
-      const gridStep = f.size * 0.62;
+      const gridStep = fSize * 0.62;
       const items = [];
       let x = this.marginLeft;
 
@@ -303,11 +325,11 @@
           }
         } else {
           if (cell.base === ' ') {
-            advance = Math.max(f.size * 0.32, measured);
+            advance = Math.max(fSize * 0.32, measured);
           } else if (!cell.base && cell.marks.length > 0) {
             advance = 0;
           } else {
-            advance = measured + f.tracking;
+            advance = measured + f.tracking * this.fontScale;
           }
         }
 
@@ -373,8 +395,9 @@
           const angle = (r3 - 0.5) * 0.014;
           const alpha = 0.85 + r4 * 0.14;
 
+          const fSize = this.getFontSize();
           const pivotX = x + width * 0.5;
-          const pivotY = baselineY - f.size * 0.3;
+          const pivotY = baselineY - fSize * 0.3;
 
           ctx.save();
           ctx.translate(pivotX + jitterX, pivotY + jitterY);
@@ -383,14 +406,14 @@
 
           // Pass 1: Subtle fabric ribbon bleed ghost (feels stamped through woven ink ribbon!)
           ctx.globalAlpha = alpha * 0.18;
-          ctx.fillText(text, -width * 0.5 + 0.55, f.size * 0.3 + 0.35);
+          ctx.fillText(text, -width * 0.5 + 0.55, fSize * 0.3 + 0.35);
 
           // Pass 2: Crisp primary hammer strike impression
           ctx.globalAlpha = this.boldMode ? 1.0 : alpha;
-          ctx.fillText(text, -width * 0.5, f.size * 0.3);
+          ctx.fillText(text, -width * 0.5, fSize * 0.3);
           if (this.boldMode) {
             ctx.globalAlpha = 0.55;
-            ctx.fillText(text, -width * 0.5 + 0.45, f.size * 0.3);
+            ctx.fillText(text, -width * 0.5 + 0.45, fSize * 0.3);
           }
 
           ctx.restore();
