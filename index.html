@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Platen Thai — แท่นพิมพ์ดีด 3 มิติ (Zero-Bug Thai)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600&family=Mali:wght@400;500&family=Noto+Serif+Thai:wght@400;600&family=Playfair+Display:wght@500;600&family=Sarabun:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <canvas id="viewport"></canvas>
+  <textarea id="hidden-input" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Typewriter input"></textarea>
+
+  <!-- Minimal top bar -->
+  <header class="topbar">
+    <div class="bar-group">
+      <div class="brand">
+        <span class="brand-title">Platen Thai</span>
+        <span class="brand-sub">แท่นพิมพ์</span>
+      </div>
+      <span class="divider hide-sm"></span>
+      <button class="btn active" data-cam="write" title="Typing close-up">Write</button>
+      <button class="btn hide-sm" data-cam="overview" title="Full 3D typewriter view">Overview</button>
+      <button class="btn hide-sm" data-cam="paper" title="Read paper straight-on">Paper</button>
+      <button class="btn hide-sm" id="btn-move" title="Move camera freely (WASD/QE + drag to pan; or right-drag anytime)">Move</button>
+    </div>
+
+    <div class="bar-group">
+      <button class="btn" id="btn-ink" title="Toggle Black / Red ribbon">Ink</button>
+      <button class="btn btn-primary" id="btn-autotype" title="Custom Demo & Auto-Type (text, speed, uniform)">Demo</button>
+      <button class="btn hide-sm" id="btn-new" title="Save current page and load fresh paper">New Sheet</button>
+      <button class="btn hide-sm" id="btn-stack" title="Saved sheets stack">Stack<span id="stack-count"></span></button>
+      <span class="divider"></span>
+      <button class="btn btn-icon" id="btn-sound" title="Mute / Unmute">🔊</button>
+      <button class="btn btn-icon" id="btn-settings" title="Machine & Thai Font Settings">⚙</button>
+    </div>
+  </header>
+
+  <!-- Settings Drawer -->
+  <aside class="drawer" id="settings-drawer" aria-label="Settings">
+    <h3>Machine &amp; Paper</h3>
+
+    <div class="setting-row">
+      <div class="setting-label"><span>Enamel Colorway</span></div>
+      <div class="swatch-row">
+        <button class="swatch active" data-colorway="black" title="Piano Black" style="background:linear-gradient(135deg,#27272b,#08080a)"></button>
+        <button class="swatch" data-colorway="green" title="Hunter Green" style="background:linear-gradient(135deg,#275243,#132821)"></button>
+        <button class="swatch" data-colorway="oxblood" title="Oxblood" style="background:linear-gradient(135deg,#6e2427,#341011)"></button>
+        <button class="swatch" data-colorway="navy" title="Midnight Navy" style="background:linear-gradient(135deg,#2a4066,#111b2d)"></button>
+        <button class="swatch" data-colorway="ivory" title="Vintage Ivory" style="background:linear-gradient(135deg,#eae0cd,#b8a789)"></button>
+      </div>
+    </div>
+
+    <div class="setting-row">
+      <div class="setting-label"><span>Paper Stock</span></div>
+      <div class="seg-group">
+        <button class="seg-btn active" data-paper="cream">Cream</button>
+        <button class="seg-btn" data-paper="aged">Aged</button>
+        <button class="seg-btn" data-paper="ruled">Ruled</button>
+        <button class="seg-btn" data-paper="white">White</button>
+      </div>
+    </div>
+
+    <div class="setting-row">
+      <div class="setting-label"><span>Thai Font (ฟอนต์ไทย)</span></div>
+      <select class="select" id="font-select">
+        <option value="plex">IBM Plex Sans Thai (Clean)</option>
+        <option value="serif">Noto Serif Thai (Vintage Book)</option>
+        <option value="sarabun">Sarabun (Classic Document)</option>
+        <option value="mali">Mali (Cozy Handwritten)</option>
+      </select>
+    </div>
+
+    <div class="setting-row">
+      <div class="setting-label"><span>Spacing Engine</span></div>
+      <div class="seg-group">
+        <button class="seg-btn active" data-spacing="natural">Natural Thai</button>
+        <button class="seg-btn" data-spacing="grid">Fixed Grid</button>
+      </div>
+    </div>
+
+    <div class="setting-row">
+      <div class="setting-label"><span>Ribbon Color</span></div>
+      <div class="seg-group">
+        <button class="seg-btn active" data-ink="black">Black Ink</button>
+        <button class="seg-btn" data-ink="red">Red Ink</button>
+      </div>
+    </div>
+
+    <div class="setting-row">
+      <div class="setting-label"><span>Sound Engine</span></div>
+      <div class="seg-group">
+        <button class="seg-btn active" data-soundmode="real">Real Recorded</button>
+        <button class="seg-btn" data-soundmode="synth">Synthesized</button>
+      </div>
+    </div>
+
+    <div class="setting-row">
+      <label class="toggle-line">
+        <span>Uniform text (no jitter)</span>
+        <input type="checkbox" id="toggle-uniform" checked />
+      </label>
+      <label class="toggle-line">
+        <span>Auto-wrap at margin</span>
+        <input type="checkbox" id="toggle-autowrap" checked />
+      </label>
+      <label class="toggle-line">
+        <span>Overtype mode (no erase)</span>
+        <input type="checkbox" id="toggle-overtype" />
+      </label>
+      <label class="toggle-line">
+        <span>Mechanical sound</span>
+        <input type="checkbox" id="toggle-sound" checked />
+      </label>
+    </div>
+
+    <div class="setting-row">
+      <div class="setting-label"><span>Volume</span></div>
+      <input type="range" id="volume-slider" min="0" max="1" step="0.02" value="0.72" />
+    </div>
+
+    <div class="setting-row" style="display:flex;gap:6px;flex-wrap:wrap;padding-top:6px;border-top:1px solid var(--glass-border)">
+      <button class="btn btn-primary" id="btn-export-png" style="flex:1;justify-content:center">Save PNG</button>
+      <button class="btn" id="btn-copy-text" style="flex:1;justify-content:center">Copy Text</button>
+      <button class="btn" id="btn-print" style="width:100%;justify-content:center">Print Sheet</button>
+    </div>
+  </aside>
+
+  <!-- Bottom Status Bar -->
+  <footer class="bottombar">
+    <div class="status-pill">
+      <span id="status-line">Line 1/22 • 0%</span>
+      <span class="divider"></span>
+      <span style="display:inline-flex;align-items:center;gap:6px">
+        <span class="ink-dot" id="status-ink-dot"></span>
+        <span id="status-ink-text">Black</span>
+      </span>
+      <span class="divider"></span>
+      <button class="btn" id="btn-lang" style="padding:2px 8px;font-size:11.5px" title="Language used when clicking 3D keys">Click: <strong id="status-lang">TH</strong></button>
+    </div>
+
+    <div class="status-pill focus-pill" id="focus-pill">
+      <span class="focus-dot" id="focus-dot"></span>
+      <span id="focus-text">Ready to type • พิมพ์ได้เลย</span>
+    </div>
+  </footer>
+
+  <!-- Custom Demo / Auto-Type Modal -->
+  <div class="modal-backdrop" id="paste-modal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>Custom Demo &amp; Auto-Type (กำหนดข้อความ/ความเร็ว)</h2>
+        <button class="btn" id="btn-paste-close">✕</button>
+      </div>
+      <div class="sample-chips" id="sample-chips"></div>
+      <textarea id="paste-textarea" placeholder="พิมพ์หรือวางข้อความภาษาไทยหรืออังกฤษที่นี่..."></textarea>
+
+      <div class="setting-row" style="margin-top:12px">
+        <div class="setting-label">
+          <span>Typing Speed (ความเร็ว)</span>
+          <strong id="demo-speed-label" style="color:var(--accent)">12 chars/sec</strong>
+        </div>
+        <input type="range" id="demo-speed-slider" min="2" max="35" step="1" value="12" />
+      </div>
+
+      <div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:8px">
+        <label class="toggle-line" style="gap:8px">
+          <input type="checkbox" id="demo-uniform-rhythm" checked />
+          <span>Uniform rhythm</span>
+        </label>
+        <label class="toggle-line" style="gap:8px">
+          <input type="checkbox" id="demo-uniform-text" checked />
+          <span>Uniform text look</span>
+        </label>
+        <label class="toggle-line" style="gap:8px">
+          <input type="checkbox" id="demo-clear-first" checked />
+          <span>Clear sheet first</span>
+        </label>
+      </div>
+
+      <div class="modal-actions">
+        <button class="btn" id="btn-paste-instant">Stamp Instantly</button>
+        <button class="btn btn-primary" id="btn-paste-type">Start Auto-Type</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Saved Sheet Stack Modal -->
+  <div class="modal-backdrop" id="stack-modal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>Sheet Stack (กระดาษที่บันทึกไว้)</h2>
+        <div style="display:flex;gap:6px">
+          <button class="btn btn-primary" id="btn-save-now">Save Current</button>
+          <button class="btn" id="btn-stack-close">✕</button>
+        </div>
+      </div>
+      <div class="stack-list" id="stack-list"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <div class="fatal-banner" id="fatal-banner">
+    <div>
+      <h2>Unable to load Three.js</h2>
+      <p>Please check your internet connection and reload the page so the 3D engine can load from CDN.</p>
+    </div>
+  </div>
+
+  <!-- Three.js r147 UMD build (works directly from file:// AND http://localhost!) -->
+  <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+  <script src="js/thai.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/paper.js"></script>
+  <script src="js/scene.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
