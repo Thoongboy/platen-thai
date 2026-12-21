@@ -1038,9 +1038,9 @@
       uv.needsUpdate = true;
 
       const segGroup = new THREE.Group();
-      segGroup.position.set(0, 1.56, -0.52);
+      segGroup.position.set(0, 1.54, -0.64);
       // Tilt backward smoothly so the curved milled face looks right up at the viewer!
-      segGroup.rotation.x = -0.88;
+      segGroup.rotation.x = -0.96;
 
       const disc = new THREE.Mesh(segGeo, [segMat, sideMat]);
       disc.receiveShadow = true;
@@ -1056,6 +1056,15 @@
       collar.position.z = 0.098;
       segGroup.add(collar);
 
+      // Solid machined pivot-wire ring spanning all 42 slots — every typebar mounts RIGHT HERE!
+      const pivotWire = new THREE.Mesh(
+        new THREE.TorusGeometry(0.76, 0.022, 10, 48, Math.PI * 0.78),
+        this.chromeMat
+      );
+      pivotWire.rotation.z = Math.PI + Math.PI * 0.11;
+      pivotWire.position.z = 0.092;
+      segGroup.add(pivotWire);
+
       // 4 countersunk chrome fastener heads symmetrically around the crescent boss
       for (let i = 0; i < 4; i++) {
         const a = Math.PI + Math.PI * (0.20 + i * 0.20);
@@ -1065,7 +1074,18 @@
         segGroup.add(screw);
       }
 
+      // Solid dark cast-iron mounting pedestal anchoring segment plate down behind/into the chassis!
+      const segMount = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.42, 0.56, 0.85, 24),
+        this._createInnerMat(0x0c0c0e)
+      );
+      segMount.position.set(0, -0.25, -0.62);
+      segMount.rotation.x = 0.96;
+      segGroup.add(segMount);
+
       this.machineGroup.add(segGroup);
+      this._segGroup = segGroup;
+      segGroup.updateMatrixWorld(true);
     }
 
     /** Twin iconic glossy cylindrical Underwood ribbon spool drums with rolled dome fillets */
@@ -1175,6 +1195,11 @@
       forkMesh.position.set(0, this.strikeY - 0.16, this.strikeZ + 0.068);
       this.machineGroup.add(forkMesh);
 
+      // Vertical chrome vibrator guide stem anchoring the fork cleanly down into the chassis!
+      const forkStem = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.038, 0.72, 12), this.chromeMat);
+      forkStem.position.set(0, this.strikeY - 0.56, this.strikeZ + 0.082);
+      this.machineGroup.add(forkStem);
+
       // Continuous seamless fabric ink ribbon emerging from drum inner slots -> fork -> drum!
       this.ribbonMat = new THREE.MeshStandardMaterial({
         color: 0x151314,
@@ -1182,17 +1207,17 @@
         side: THREE.DoubleSide
       });
 
-      // Vibrator center piece (lifts smoothly on every keypress)
+      // Vibrator center piece (lifts smoothly on every keypress, continuous across both spans!)
       this.ribbonGroup = new THREE.Group();
-      this.ribbonGroup.position.set(0, this.strikeY - 0.20, this.strikeZ + 0.048);
+      this.ribbonGroup.position.set(0, this.strikeY - 0.18, this.strikeZ + 0.048);
       const ribbonCenter = new THREE.Mesh(new THREE.PlaneGeometry(0.92, 0.17), this.ribbonMat);
       this.ribbonGroup.add(ribbonCenter);
       this.machineGroup.add(this.ribbonGroup);
 
       // Seamless joined side ribbon spans connecting EXACTLY from fork endpoints (±0.46, y, z)
-      // to inside edge of both drum cans (±1.72, y, -0.14)!
+      // to inside edge of both drum cans (±1.66, y, -0.16)!
       const makeRibbonSpan = (sx) => {
-        const p0 = new THREE.Vector3(sx * 0.45, this.strikeY - 0.20, this.strikeZ + 0.048);
+        const p0 = new THREE.Vector3(sx * 0.45, this.strikeY - 0.18, this.strikeZ + 0.048);
         const p1 = new THREE.Vector3(sx * 1.66, this.strikeY - 0.18, -0.16);
         const spanVec = new THREE.Vector3().subVectors(p1, p0);
         const len = spanVec.length();
@@ -1205,11 +1230,15 @@
       makeRibbonSpan(-1);
       makeRibbonSpan(1);
 
-      // Tiny nickel guide pins flanking the drum exit slots
+      // Tiny nickel guide pins flanking the drum exit slots with flanged base mounts
       for (const sx of [-1, 1]) {
-        const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.30, 12), this.chromeMat);
-        pin.position.set(sx * 1.54, this.strikeY - 0.18, -0.19);
+        const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.42, 12), this.chromeMat);
+        pin.position.set(sx * 1.54, this.strikeY - 0.24, -0.19);
         this.machineGroup.add(pin);
+
+        const flange = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.065, 0.05, 14), this.nickelMat);
+        flange.position.set(sx * 1.54, this.strikeY - 0.44, -0.19);
+        this.machineGroup.add(flange);
       }
     }
 
@@ -1234,47 +1263,62 @@
       });
 
       const count = 42;
-      const arcRadius = 0.86;
-      // Exact strike face sitting straight inside the pierced vibrator fork on the paper surface!
+      // Exact strike point sitting straight inside the pierced vibrator fork on the paper surface!
       const strikeTarget = new THREE.Vector3(0, this.strikeY, this.strikeZ + 0.032);
       const restTipPts = [];
 
+      // Ensure segment matrix is current so EVERY bar hinge mounts EXACTLY inside its machined slot!
+      this._segGroup.updateMatrixWorld(true);
+      const segMatWorld = this._segGroup.matrixWorld;
+      const rHingeLocal = 0.76; // exact radius of pivotWire inside the machined radial slots!
+
       for (let i = 0; i < count; i++) {
         const t = i / (count - 1);
-        const angle = (t - 0.5) * Math.PI * 0.86;
+        // Narrower fan spread (±58°) guarantees WIDE open clearance from left/right spool drums!
+        const aLocal = Math.PI + Math.PI * (0.14 + t * 0.72); // matches pivotWire arc cleanly!
+        const localHinge = new THREE.Vector3(
+          Math.cos(aLocal) * rHingeLocal,
+          Math.sin(aLocal) * rHingeLocal,
+          0.092
+        );
+        const hingePos = localHinge.applyMatrix4(segMatWorld);
+        const angle = (t - 0.5) * Math.PI * 0.64;
 
-        const hingeX = Math.sin(angle) * arcRadius;
-        const hingeY = 1.48;
-        const hingeZ = -0.46 + Math.cos(angle) * (arcRadius * 0.46);
-
-        const hingePos = new THREE.Vector3(hingeX, hingeY, hingeZ);
         const toStrike = new THREE.Vector3().subVectors(strikeTarget, hingePos);
-        // Rigid bar length === exact distance to strikeTarget so slug PHYSICALLY hits the paper!
+        // Rigid bar length === exact distance to strikeTarget so slug PHYSICALLY kisses the paper!
         const armLen = toStrike.length();
 
-        // Steeper resting tilt keeps ALL 42 silver slugs cleanly visible inside the throat
-        // and completely clear of the top row of keys!
+        // Compact resting arc cleanly tucked inside the open basket throat:
+        // - ZERO overlap with number row keys (z stays well behind 0.72)
+        // - ZERO clipping into left/right spool drums (|x| stays well inside 1.35 < 1.53 drum wall!)
         const restTarget = new THREE.Vector3(
-          Math.sin(angle) * 1.48,
-          1.12 + (1 - Math.cos(angle)) * 0.24,
-          0.32 - (1 - Math.cos(angle)) * 0.72
+          Math.sin(angle) * 1.24,
+          1.08 + (1 - Math.cos(angle)) * 0.14,
+          0.42 - (1 - Math.cos(angle)) * 0.48
         );
         const restDir = new THREE.Vector3().subVectors(restTarget, hingePos).normalize();
-        restTipPts.push(hingePos.clone().addScaledVector(restDir, armLen - 0.06));
+        const tipPt = hingePos.clone().addScaledVector(restDir, armLen - 0.055);
+        // Safety clamp so no outer tip can EVER approach either spool drum wall (±1.53)!
+        tipPt.x = Math.max(-1.32, Math.min(1.32, tipPt.x));
+        restTipPts.push(tipPt);
 
         const pivot = new THREE.Group();
-        pivot.position.set(hingeX, hingeY, hingeZ);
+        pivot.position.copy(hingePos);
 
-        const arm = new THREE.Mesh(new THREE.BoxGeometry(0.018, armLen - 0.04, 0.016), steelMat);
-        arm.position.y = (armLen - 0.04) * 0.5;
+        // Tiny machined brass/steel hinge knuckle collar seating bar flush into the slot!
+        const knuckle = new THREE.Mesh(new THREE.SphereGeometry(0.024, 8, 6), slugMat);
+        pivot.add(knuckle);
+
+        const arm = new THREE.Mesh(new THREE.BoxGeometry(0.017, armLen - 0.035, 0.015), steelMat);
+        arm.position.y = (armLen - 0.035) * 0.5;
         pivot.add(arm);
 
-        const slug = new THREE.Mesh(new THREE.BoxGeometry(0.052, 0.105, 0.048), slugMat);
+        const slug = new THREE.Mesh(new THREE.BoxGeometry(0.048, 0.098, 0.046), slugMat);
         slug.position.set(0, armLen - 0.015, 0);
         pivot.add(slug);
 
-        const face = new THREE.Mesh(new THREE.BoxGeometry(0.042, 0.088, 0.012), faceMat);
-        face.position.set(0, armLen - 0.015, -0.025);
+        const face = new THREE.Mesh(new THREE.BoxGeometry(0.040, 0.082, 0.012), faceMat);
+        face.position.set(0, armLen - 0.015, -0.024);
         pivot.add(face);
 
         const upAxis = new THREE.Vector3(0, 1, 0);
@@ -1304,6 +1348,15 @@
           const feltCradle = new THREE.Mesh(new THREE.TubeGeometry(exactCurve, 56, 0.034, 10, false), this._feltMat);
           feltCradle.position.y = -0.034;
           this.machineGroup.add(feltCradle);
+        }
+
+        // Solid vertical chrome stanchion legs mounting the cradle rail cleanly down into the body floor!
+        for (const frac of [0.0, 0.25, 0.75, 1.0]) {
+          const p = exactCurve.getPoint(frac);
+          const legH = Math.max(0.2, p.y - 0.14);
+          const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.036, legH, 12), this.nickelMat);
+          leg.position.set(p.x, p.y - legH * 0.5, p.z);
+          this.machineGroup.add(leg);
         }
       }
     }
@@ -2060,7 +2113,7 @@
       this.rightSpool.rotation.z = this.leftSpool.rotation.z;
 
       this.ribbonLift = Math.max(0, this.ribbonLift - dt * 8.5);
-      this.ribbonGroup.position.y = (this.strikeY - 0.20) + Math.sin(this.ribbonLift * Math.PI * 0.5) * 0.24;
+      this.ribbonGroup.position.y = (this.strikeY - 0.18) + Math.sin(this.ribbonLift * Math.PI * 0.5) * 0.22;
 
       this.leverSwing = Math.max(0, this.leverSwing - dt * 3.8);
       this.leverPivot.rotation.y = Math.sin(this.leverSwing * Math.PI) * 0.52;
