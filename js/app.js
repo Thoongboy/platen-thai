@@ -35,6 +35,7 @@
     clickLang: 'th', // language when clicking 3D keycaps directly
     shiftHeld: false,
     typingQueue: [],
+    pendingManualQueue: [],
     typingTimer: null,
     timing: {
       charRandom: false,
@@ -177,8 +178,25 @@
     }
   }
 
+  function drainManualQueue() {
+    while (!scene.isReturning() && state.pendingManualQueue.length > 0) {
+      const next = state.pendingManualQueue.shift();
+      if (next.type === 'return') {
+        handleReturn();
+      } else {
+        handleTypeChar(next.ch, next.code, true);
+      }
+    }
+  }
+
   // Core typing actions
-  function handleTypeChar(ch, code = null) {
+  function handleTypeChar(ch, code = null, fromQueue = false) {
+    // Queue rapid keystrokes while the carriage is physically flying back to the left margin
+    if (!fromQueue && scene.isReturning()) {
+      state.pendingManualQueue.push({ type: 'char', ch, code });
+      return;
+    }
+
     if (Thai.isThaiChar(ch)) {
       state.clickLang = 'th';
     } else if (/^[A-Za-z]$/.test(ch)) {
@@ -202,8 +220,8 @@
     }
 
     if (res.returned) {
-      scene.triggerCarriageReturn();
       audio.playReturn();
+      scene.triggerCarriageReturn(() => drainManualQueue());
       updateStatus();
       saveState();
       return;
@@ -229,19 +247,27 @@
     saveState();
   }
 
-  function handleReturn() {
+  function handleReturn(onComplete) {
+    if (scene.isReturning()) {
+      state.pendingManualQueue.push({ type: 'return' });
+      return 0;
+    }
     const res = paper.newLine();
     if (res.sheetFull) {
       audio.playMarginLock();
       stopAutoType();
       showToast('End of sheet — click New Sheet to feed fresh paper', 2400);
-      return;
+      return 0;
     }
-    scene.triggerKeyStrike('Enter', '\n', { isSpace: true });
-    scene.triggerCarriageReturn();
+    scene.triggerKeyStrike('Enter', '\n', { isSpace: true, isReturn: true });
     audio.playReturn();
+    const durMs = scene.triggerCarriageReturn(() => {
+      if (typeof onComplete === 'function') onComplete();
+      drainManualQueue();
+    });
     updateStatus();
     saveState();
+    return durMs;
   }
 
   function handleBackspace() {
@@ -285,6 +311,7 @@
 
   // Auto-typer (custom text + custom CPS speed + uniform or natural rhythm!)
   function stopAutoType() {
+    state.autoTypeRunId = (state.autoTypeRunId || 0) + 1;
     clearTimeout(state.typingTimer);
     state.typingTimer = null;
     state.typingQueue = [];
@@ -342,8 +369,22 @@
       const ch = state.typingQueue.shift();
       let delay;
       if (ch === '\n') {
-        handleReturn();
-        delay = newlineDelayMs();
+        const extraPause = newlineDelayMs();
+        const myRunId = state.autoTypeRunId;
+        const returnDur = handleReturn(() => {
+          if (state.autoTypeRunId !== myRunId) return;
+          if (!state.typingQueue.length) {
+            stopAutoType();
+            showToast('Finished typing!');
+            return;
+          }
+          // Wait for user's configured New Line Pause AFTER the physical carriage finishes landing!
+          state.typingTimer = setTimeout(step, extraPause);
+        });
+        if (!returnDur) {
+          state.typingTimer = setTimeout(step, extraPause);
+        }
+        return;
       } else if (ch === ' ') {
         handleTypeChar(ch);
         delay = spaceDelayMs();

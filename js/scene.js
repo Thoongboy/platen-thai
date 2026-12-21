@@ -171,6 +171,10 @@
       this._pressedKeys = new Set();
       this.strikeHoldTimer = 0;
 
+      // Multi-phase physical carriage return animation state
+      this.returnAnim = null;
+      this._returnCallbacks = [];
+
       // Animation state
       this.carriageX = 0;
       this.carriageTargetX = 0;
@@ -1908,7 +1912,13 @@
       }
     }
 
+    isReturning() {
+      return Boolean(this.returnAnim);
+    }
+
     syncCarriageImmediate() {
+      this.returnAnim = null;
+      this._returnCallbacks = [];
       this._updateCarriageTargets();
       this.carriageX = this.carriageTargetX;
       this.paperFeedV = this.paperTargetFeedV;
@@ -1936,16 +1946,20 @@
     }
 
     triggerKeyStrike(code, ch, opts = {}) {
-      this.strikeHoldTimer = 0.09;
-      this._updateCarriageTargets(true);
-      this.carriageX = this.carriageTargetX;
-      this.carriageGroup.position.x = this.carriageX;
-
       const lookupCode = code || Thai.findKeyCodeForChar(ch);
       if (lookupCode && this.keyMeshes.has(lookupCode)) {
         const k = this.keyMeshes.get(lookupCode);
         k.press = 1.0;
       }
+
+      if (opts.isReturn) {
+        return;
+      }
+
+      this.strikeHoldTimer = 0.09;
+      this._updateCarriageTargets(true);
+      this.carriageX = this.carriageTargetX;
+      this.carriageGroup.position.x = this.carriageX;
 
       if (opts.isSpace) {
         this.spoolAngle -= 0.08;
@@ -1972,11 +1986,52 @@
       this.bodyRecoil = 1.0;
     }
 
-    triggerCarriageReturn() {
+    triggerCarriageReturn(onComplete) {
+      if (typeof onComplete === 'function') {
+        this._returnCallbacks.push(onComplete);
+      }
+
+      const startX = this.carriageX;
+      const startFeedV = this.paperFeedV;
+      const startPlaten = this.platenAngle;
+
       this._updateCarriageTargets();
-      this.leverSwing = 1.0;
-      this.platenAngle -= 0.52;
-      this.bodyRecoil = 0.6;
+      const endX = this.carriageTargetX;
+      const endFeedV = this.paperTargetFeedV;
+      const endPlaten = startPlaten - 0.52;
+
+      const dist = Math.abs(endX - startX);
+      // Physical timing scales with distance traveled across the carriage rail:
+      // 1. Lever pull + ratcheting platen paper feed (0 -> feedDur)
+      // 2. Heavy carriage slide back to left margin (slideStart -> slideEnd)
+      // 3. Left margin stop thud & damped spring bounce (slideEnd -> totalDur)
+      const feedDur = 0.17;
+      const slideStart = 0.11;
+      const slideDur = Math.max(0.24, Math.min(0.62, 0.20 + dist * 0.125));
+      const slideEnd = slideStart + slideDur;
+      const settleDur = 0.13;
+      const totalDur = slideEnd + settleDur;
+
+      this.returnAnim = {
+        elapsed: 0,
+        startX,
+        endX,
+        startFeedV,
+        endFeedV,
+        startPlaten,
+        endPlaten,
+        feedDur,
+        slideStart,
+        slideEnd,
+        slideDur,
+        settleDur,
+        totalDur,
+        stopHit: false
+      };
+
+      this.platenAngle = endPlaten;
+      this.bodyRecoil = 0.35;
+      return Math.round(totalDur * 1000);
     }
 
     triggerPaperFeedReset() {
@@ -2101,22 +2156,90 @@
         if (this._pressedKeys.has('q')) this.camDesiredTarget.y -= moveSpeed * 0.75;
       }
 
-      const carriageLerp = 1 - Math.exp(-18 * dt);
-      this.carriageX += (this.carriageTargetX - this.carriageX) * carriageLerp;
-      this.paperFeedV += (this.paperTargetFeedV - this.paperFeedV) * (1 - Math.exp(-14 * dt));
-      this.carriageGroup.position.x = this.carriageX;
-      this._deformPaperForFeed(this.paperMesh.geometry, this.paperFeedV);
+      if (this.returnAnim) {
+        // 3-phase physical mechanical carriage return animation
+        const ra = this.returnAnim;
+        ra.elapsed += dt;
+        const t = ra.elapsed;
 
-      this.platenMesh.rotation.x += (this.platenAngle - this.platenMesh.rotation.x) * (1 - Math.exp(-12 * dt));
+        // Phase 1: Ratcheting vertical paper feed & platen cylinder rotation
+        const feedP = Math.max(0, Math.min(1, t / ra.feedDur));
+        // Slight 2-step mechanical ratchet easing on the paper roll
+        const ratchet = feedP < 0.5
+          ? (feedP * 2) * (feedP * 2) * 0.45
+          : 0.45 + (1 - Math.pow(1 - (feedP - 0.5) * 2, 2)) * 0.55;
+        this.paperFeedV = ra.startFeedV + (ra.endFeedV - ra.startFeedV) * ratchet;
+        const curPlaten = ra.startPlaten + (ra.endPlaten - ra.startPlaten) * ratchet;
+        this.platenMesh.rotation.x = curPlaten;
+
+        // Phase 2: Heavy carriage momentum slide back to left margin
+        if (t < ra.slideStart) {
+          this.carriageX = ra.startX;
+        } else if (t < ra.slideEnd) {
+          const sp = (t - ra.slideStart) / ra.slideDur;
+          // Smooth physical ease-in-out momentum from lever throw
+          const ease = sp < 0.5
+            ? 2 * sp * sp
+            : 1 - Math.pow(-2 * sp + 2, 2) / 2;
+          this.carriageX = ra.startX + (ra.endX - ra.startX) * ease;
+        } else {
+          // Phase 3: Margin-stop clunk + tiny damped mechanical spring settle!
+          if (!ra.stopHit) {
+            ra.stopHit = true;
+            this.bodyRecoil = 0.85;
+          }
+          const bp = Math.min(1, (t - ra.slideEnd) / ra.settleDur);
+          const bounce = Math.sin(bp * Math.PI * 2.0) * (1 - bp) * 0.032;
+          this.carriageX = ra.endX + bounce;
+        }
+
+        // Return lever pulls inward smoothly, holds through the throw, then releases back!
+        let leverRot = 0;
+        if (t < ra.feedDur) {
+          const lp = t / ra.feedDur;
+          leverRot = (1 - Math.pow(1 - lp, 3)) * 0.58;
+        } else if (t < ra.slideEnd) {
+          leverRot = 0.58 - ((t - ra.feedDur) / Math.max(0.01, ra.slideEnd - ra.feedDur)) * 0.14;
+        } else {
+          const rp = Math.min(1, (t - ra.slideEnd) / ra.settleDur);
+          leverRot = 0.44 * Math.pow(1 - rp, 2);
+        }
+        this.leverPivot.rotation.y = leverRot;
+
+        this.carriageGroup.position.x = this.carriageX;
+        this._deformPaperForFeed(this.paperMesh.geometry, this.paperFeedV);
+
+        if (t >= ra.totalDur) {
+          this.carriageX = ra.endX;
+          this.paperFeedV = ra.endFeedV;
+          this.platenMesh.rotation.x = ra.endPlaten;
+          this.leverPivot.rotation.y = 0;
+          this.carriageGroup.position.x = this.carriageX;
+          this._deformPaperForFeed(this.paperMesh.geometry, this.paperFeedV);
+          this.returnAnim = null;
+          const cbs = this._returnCallbacks.splice(0);
+          cbs.forEach((fn) => {
+            try { fn(); } catch (_) {}
+          });
+        }
+      } else {
+        const carriageLerp = 1 - Math.exp(-18 * dt);
+        this.carriageX += (this.carriageTargetX - this.carriageX) * carriageLerp;
+        this.paperFeedV += (this.paperTargetFeedV - this.paperFeedV) * (1 - Math.exp(-14 * dt));
+        this.carriageGroup.position.x = this.carriageX;
+        this._deformPaperForFeed(this.paperMesh.geometry, this.paperFeedV);
+
+        this.platenMesh.rotation.x += (this.platenAngle - this.platenMesh.rotation.x) * (1 - Math.exp(-12 * dt));
+        this.leverSwing = Math.max(0, this.leverSwing - dt * 3.8);
+        this.leverPivot.rotation.y = Math.sin(this.leverSwing * Math.PI) * 0.52;
+      }
+
       // Drum top emblem rotates subtly on keypresses
       this.leftSpool.rotation.z += (this.spoolAngle - this.leftSpool.rotation.z) * (1 - Math.exp(-10 * dt));
       this.rightSpool.rotation.z = this.leftSpool.rotation.z;
 
       this.ribbonLift = Math.max(0, this.ribbonLift - dt * 8.5);
       this.ribbonGroup.position.y = (this.strikeY - 0.18) + Math.sin(this.ribbonLift * Math.PI * 0.5) * 0.22;
-
-      this.leverSwing = Math.max(0, this.leverSwing - dt * 3.8);
-      this.leverPivot.rotation.y = Math.sin(this.leverSwing * Math.PI) * 0.52;
 
       this.bodyRecoil = Math.max(0, this.bodyRecoil - dt * 15);
       this.machineGroup.position.y = -Math.sin(this.bodyRecoil * Math.PI) * 0.011;
