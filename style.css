@@ -383,13 +383,13 @@ input[type="range"] {
 }
 
 .modal {
-  width: min(560px, calc(100vw - 32px));
-  max-height: calc(100vh - 64px);
+  width: min(600px, calc(100vw - 32px));
+  max-height: calc(100vh - 48px);
   overflow-y: auto;
   background: #1f1712;
   border: 1px solid rgba(244, 226, 194, 0.2);
   border-radius: 20px;
-  padding: 20px;
+  padding: 18px 20px;
   box-shadow: var(--shadow-lg);
 }
 
@@ -409,15 +409,16 @@ input[type="range"] {
 
 .modal textarea {
   width: 100%;
-  min-height: 150px;
-  padding: 12px 14px;
+  min-height: 104px;
+  max-height: 220px;
+  padding: 10px 12px;
   border-radius: 12px;
   border: 1px solid rgba(244, 226, 194, 0.18);
   background: #140f0c;
   color: #f6ecdb;
   font-family: 'IBM Plex Sans Thai', 'Sarabun', sans-serif;
-  font-size: 14px;
-  line-height: 1.7;
+  font-size: 13.5px;
+  line-height: 1.6;
   resize: vertical;
   outline: none;
   user-select: text;
@@ -428,26 +429,32 @@ input[type="range"] {
 }
 
 .timing-grid {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  margin-top: 12px;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 7px;
+  margin-top: 10px;
 }
 
 .timing-card {
   background: rgba(255, 255, 255, 0.04);
   border: 1px solid rgba(244, 226, 194, 0.12);
-  border-radius: 12px;
-  padding: 9px 12px;
+  border-radius: 11px;
+  padding: 7px 11px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
 }
 
 .timing-head {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  gap: 10px;
   font-size: 12px;
   color: var(--text-muted);
-  margin-bottom: 7px;
+  min-width: 170px;
+  margin-bottom: 0;
 }
 
 .timing-toggle {
@@ -588,16 +595,31 @@ input[type="range"] {
   .brand-sub, .hide-sm {
     display: none;
   }
+  .topbar {
+    left: 8px;
+    right: 8px;
+    gap: 6px;
+  }
+  .brand {
+    padding: 4px 8px;
+  }
+  .brand-title {
+    font-size: 14px;
+  }
   .bar-group {
-    padding: 4px 6px;
+    padding: 4px 5px;
     gap: 2px;
   }
   .btn {
-    padding: 6px 9px;
-    font-size: 11.5px;
+    padding: 5px 8px;
+    font-size: 11px;
+  }
+  .btn-icon {
+    padding: 5px 7px;
   }
   .drawer {
-    width: calc(100vw - 32px);
+    width: calc(100vw - 16px);
+    right: 8px;
   }
 }
 

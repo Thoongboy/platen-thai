@@ -523,28 +523,24 @@
     $('btn-move').classList.toggle('active', state.moveMode);
     // Sync all 3 uncapped timing cards (Character / Spacebar / New Line)
     const t = state.timing;
-    $('demo-char-random').checked = t.charRandom;
-    $('demo-char-fixed-row').style.display = t.charRandom ? 'none' : 'flex';
-    $('demo-char-range-row').style.display = t.charRandom ? 'flex' : 'none';
-    $('demo-char-fixed').value = String(t.charFixed);
-    $('demo-char-min').value = String(t.charMin);
-    $('demo-char-max').value = String(t.charMax);
+    ['char', 'space', 'newline'].forEach((prefix) => {
+      const randEl = $(`demo-${prefix}-random`);
+      const fixedRow = $(`demo-${prefix}-fixed-row`);
+      const rangeRow = $(`demo-${prefix}-range-row`);
+      const fixedEl = $(`demo-${prefix}-fixed`);
+      const minEl = $(`demo-${prefix}-min`);
+      const maxEl = $(`demo-${prefix}-max`);
+      const isRand = Boolean(t[`${prefix}Random`]);
+      if (randEl) randEl.checked = isRand;
+      if (fixedRow) fixedRow.style.display = isRand ? 'none' : 'flex';
+      if (rangeRow) rangeRow.style.display = isRand ? 'flex' : 'none';
+      if (fixedEl) fixedEl.value = String(t[`${prefix}Fixed`]);
+      if (minEl) minEl.value = String(t[`${prefix}Min`]);
+      if (maxEl) maxEl.value = String(t[`${prefix}Max`]);
+    });
 
-    $('demo-space-random').checked = t.spaceRandom;
-    $('demo-space-fixed-row').style.display = t.spaceRandom ? 'none' : 'flex';
-    $('demo-space-range-row').style.display = t.spaceRandom ? 'flex' : 'none';
-    $('demo-space-fixed').value = String(t.spaceFixed);
-    $('demo-space-min').value = String(t.spaceMin);
-    $('demo-space-max').value = String(t.spaceMax);
-
-    $('demo-newline-random').checked = t.newlineRandom;
-    $('demo-newline-fixed-row').style.display = t.newlineRandom ? 'none' : 'flex';
-    $('demo-newline-range-row').style.display = t.newlineRandom ? 'flex' : 'none';
-    $('demo-newline-fixed').value = String(t.newlineFixed);
-    $('demo-newline-min').value = String(t.newlineMin);
-    $('demo-newline-max').value = String(t.newlineMax);
-
-    $('demo-uniform-text').checked = paper.uniformMode;
+    const uText = $('demo-uniform-text');
+    if (uText) uText.checked = paper.uniformMode;
   }
 
   // Keyboard bindings (works cleanly with Thai Kedmanee, Pattachote, English, mobile!)
