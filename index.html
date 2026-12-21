@@ -6,8 +6,8 @@
   <title>Platen Thai — แท่นพิมพ์ดีด 3 มิติ (Zero-Bug Thai)</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600&family=Mali:wght@400;500&family=Noto+Serif+Thai:wght@400;600&family=Playfair+Display:wght@500;600&family=Sarabun:wght@400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=6" />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=Mali:wght@400;500;700&family=Noto+Serif+Thai:wght@400;600;700&family=Playfair+Display:wght@500;600&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css?v=7" />
 </head>
 <body>
   <canvas id="viewport"></canvas>
@@ -50,6 +50,9 @@
         <button class="swatch" data-colorway="oxblood" title="Oxblood" style="background:linear-gradient(135deg,#6e2427,#341011)"></button>
         <button class="swatch" data-colorway="navy" title="Midnight Navy" style="background:linear-gradient(135deg,#2a4066,#111b2d)"></button>
         <button class="swatch" data-colorway="ivory" title="Vintage Ivory" style="background:linear-gradient(135deg,#eae0cd,#b8a789)"></button>
+        <button class="swatch" data-colorway="teal" title="Retro Teal" style="background:linear-gradient(135deg,#276870,#103034)"></button>
+        <button class="swatch" data-colorway="copper" title="Burnt Copper" style="background:linear-gradient(135deg,#7c3c24,#33160c)"></button>
+        <button class="swatch" data-colorway="sage" title="Olive Sage" style="background:linear-gradient(135deg,#4b5c40,#20291b)"></button>
       </div>
     </div>
 
@@ -82,10 +85,14 @@
     </div>
 
     <div class="setting-row">
-      <div class="setting-label"><span>Ribbon Color</span></div>
-      <div class="seg-group">
-        <button class="seg-btn active" data-ink="black">Black Ink</button>
-        <button class="seg-btn" data-ink="red">Red Ink</button>
+      <div class="setting-label"><span>Ribbon Color (สีหมึก)</span></div>
+      <div class="ink-swatch-row">
+        <button class="swatch ink-swatch active" data-ink="black" title="Black" style="background:#1d1a17"></button>
+        <button class="swatch ink-swatch" data-ink="red" title="Crimson Red" style="background:#9d2420"></button>
+        <button class="swatch ink-swatch" data-ink="blue" title="Royal Blue" style="background:#1c3f73"></button>
+        <button class="swatch ink-swatch" data-ink="green" title="Forest Green" style="background:#1e523a"></button>
+        <button class="swatch ink-swatch" data-ink="purple" title="Plum Purple" style="background:#542a63"></button>
+        <button class="swatch ink-swatch" data-ink="sepia" title="Sepia Brown" style="background:#5c3a21"></button>
       </div>
     </div>
 
@@ -98,6 +105,10 @@
     </div>
 
     <div class="setting-row">
+      <label class="toggle-line">
+        <span>Bold text (ตัวหนา)</span>
+        <input type="checkbox" id="toggle-bold" />
+      </label>
       <label class="toggle-line">
         <span>Uniform text (no jitter)</span>
         <input type="checkbox" id="toggle-uniform" checked />
@@ -224,6 +235,10 @@
 
       <div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:10px">
         <label class="toggle-line" style="gap:8px">
+          <input type="checkbox" id="demo-bold-text" />
+          <span>Bold text (ตัวหนา)</span>
+        </label>
+        <label class="toggle-line" style="gap:8px">
           <input type="checkbox" id="demo-uniform-text" checked />
           <span>Uniform text look</span>
         </label>
@@ -265,10 +280,10 @@
 
   <!-- Three.js r147 UMD build (works directly from file:// AND http://localhost!) -->
   <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
-  <script src="js/thai.js?v=6"></script>
-  <script src="js/audio.js?v=6"></script>
-  <script src="js/paper.js?v=6"></script>
-  <script src="js/scene.js?v=6"></script>
-  <script src="js/app.js?v=6"></script>
+  <script src="js/thai.js?v=7"></script>
+  <script src="js/audio.js?v=7"></script>
+  <script src="js/paper.js?v=7"></script>
+  <script src="js/scene.js?v=7"></script>
+  <script src="js/app.js?v=7"></script>
 </body>
 </html>

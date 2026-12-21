@@ -212,8 +212,19 @@ html, body {
 
 .swatch-row {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   gap: 7px;
+}
+
+.ink-swatch-row {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 6px;
+}
+
+.ink-swatch {
+  height: 26px;
+  border-radius: 50%;
 }
 
 .swatch {

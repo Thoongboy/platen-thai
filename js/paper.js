@@ -47,6 +47,15 @@
     }
   };
 
+  const INK_COLORS = {
+    black: { label: 'Black', hex: '#1d1a17', ribbon: 0x151314 },
+    red: { label: 'Crimson Red', hex: '#9d2420', ribbon: 0x8f1f1c },
+    blue: { label: 'Royal Blue', hex: '#1c3f73', ribbon: 0x1a3763 },
+    green: { label: 'Forest Green', hex: '#1e523a', ribbon: 0x1c4532 },
+    purple: { label: 'Plum Purple', hex: '#542a63', ribbon: 0x452252 },
+    sepia: { label: 'Sepia Brown', hex: '#5c3a21', ribbon: 0x4e311c }
+  };
+
   const FONT_STYLES = {
     plex: {
       label: 'IBM Plex Sans Thai',
@@ -54,7 +63,8 @@
       size: 38,
       tracking: 1.0,
       baselineOffset: 0.72,
-      weight: '400'
+      weight: '400',
+      boldWeight: '700'
     },
     serif: {
       label: 'Noto Serif Thai',
@@ -62,7 +72,8 @@
       size: 40,
       tracking: 0.9,
       baselineOffset: 0.72,
-      weight: '400'
+      weight: '400',
+      boldWeight: '700'
     },
     sarabun: {
       label: 'Sarabun',
@@ -70,7 +81,8 @@
       size: 40,
       tracking: 1.0,
       baselineOffset: 0.72,
-      weight: '400'
+      weight: '400',
+      boldWeight: '700'
     },
     mali: {
       label: 'Mali (Handwritten)',
@@ -78,7 +90,8 @@
       size: 36,
       tracking: 1.1,
       baselineOffset: 0.72,
-      weight: '400'
+      weight: '400',
+      boldWeight: '700'
     }
   };
 
@@ -98,7 +111,8 @@
       this.fontStyle = opts.fontStyle || 'plex';
       this.spacingMode = opts.spacingMode || 'natural'; // 'natural' | 'grid'
       this.uniformMode = opts.uniformMode !== undefined ? Boolean(opts.uniformMode) : true; // crisp uniform text overall!
-      this.inkColor = 'black'; // 'black' | 'red'
+      this.boldMode = Boolean(opts.boldMode);
+      this.inkColor = 'black'; // any key of INK_COLORS
       this.overtypeMode = false;
 
       // Primary displayed canvas (bound to Three.js CanvasTexture)
@@ -132,7 +146,8 @@
 
     getFontString() {
       const f = FONT_STYLES[this.fontStyle] || FONT_STYLES.plex;
-      return `${f.weight} ${f.size}px ${f.family}`;
+      const w = this.boldMode ? (f.boldWeight || '700') : f.weight;
+      return `${w} ${f.size}px ${f.family}`;
     }
 
     getFontDef() {
@@ -162,7 +177,12 @@
     }
 
     setInkColor(color) {
-      this.inkColor = color === 'red' ? 'red' : 'black';
+      this.inkColor = INK_COLORS[color] ? color : 'black';
+    }
+
+    setBoldMode(val) {
+      this.boldMode = Boolean(val);
+      this.renderAll();
     }
 
     setOvertypeMode(val) {
@@ -326,13 +346,19 @@
         const { cell, text, x, width } = item;
         if (!text || text === ' ') continue;
 
-        const color = cell.ink === 'red' ? p.inkRed : p.inkBlack;
+        const inkDef = INK_COLORS[cell.ink] || INK_COLORS.black;
+        const color = cell.ink === 'black' ? p.inkBlack : (cell.ink === 'red' ? p.inkRed : inkDef.hex);
 
         if (this.uniformMode) {
           // Crisp, even, uniform typography across the entire sheet (zero jitter/wobble!)
           ctx.fillStyle = color;
-          ctx.globalAlpha = 0.94;
+          ctx.globalAlpha = this.boldMode ? 0.98 : 0.94;
           ctx.fillText(text, x, baselineY);
+          if (this.boldMode) {
+            // Subtle heavy-ribbon double strike for authentic crisp bold impression
+            ctx.globalAlpha = 0.45;
+            ctx.fillText(text, x + 0.45, baselineY);
+          }
         } else {
           const r1 = Thai.seededRand(cell.seed);
           const r2 = Thai.seededRand(cell.seed + 17);
@@ -360,8 +386,12 @@
           ctx.fillText(text, -width * 0.5 + 0.55, f.size * 0.3 + 0.35);
 
           // Pass 2: Crisp primary hammer strike impression
-          ctx.globalAlpha = alpha;
+          ctx.globalAlpha = this.boldMode ? 1.0 : alpha;
           ctx.fillText(text, -width * 0.5, f.size * 0.3);
+          if (this.boldMode) {
+            ctx.globalAlpha = 0.55;
+            ctx.fillText(text, -width * 0.5 + 0.45, f.size * 0.3);
+          }
 
           ctx.restore();
         }
@@ -561,4 +591,5 @@
   global.TypewriterPaper = TypewriterPaper;
   global.PAPER_STYLES = PAPER_STYLES;
   global.FONT_STYLES = FONT_STYLES;
+  global.INK_COLORS = INK_COLORS;
 })(window);

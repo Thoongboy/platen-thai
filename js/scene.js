@@ -92,6 +92,54 @@
       badgeBg: '#241d17',
       badgeFg: '#e8c47e',
       swatch: 'linear-gradient(135deg, #dfd3bc, #a69578)'
+    },
+    teal: {
+      name: 'Retro Teal',
+      body: 0x17444a,
+      bodyDark: 0x0e2a2e,
+      bodyInner: 0x091c1f,
+      felt: 0x5a1d1c,
+      accent: 0xd4b26a,
+      nickel: 0xd2d7dc,
+      keycapBg: '#ede4d0',
+      keycapFg: '#152527',
+      keycapTh: '#164d52',
+      keycapRing: '#7c8a88',
+      badgeBg: '#11353a',
+      badgeFg: '#ebd08a',
+      swatch: 'linear-gradient(135deg, #276870, #103034)'
+    },
+    copper: {
+      name: 'Burnt Copper',
+      body: 0x4f2617,
+      bodyDark: 0x2f150c,
+      bodyInner: 0x1d0d07,
+      felt: 0x221712,
+      accent: 0xdba963,
+      nickel: 0xd0c6b8,
+      keycapBg: '#f0e4ce',
+      keycapFg: '#241610',
+      keycapTh: '#753318',
+      keycapRing: '#8f7b65',
+      badgeBg: '#3e1d11',
+      badgeFg: '#f0c784',
+      swatch: 'linear-gradient(135deg, #7c3c24, #33160c)'
+    },
+    sage: {
+      name: 'Olive Sage',
+      body: 0x313c2a,
+      bodyDark: 0x1e261a,
+      bodyInner: 0x131910,
+      felt: 0x4d201c,
+      accent: 0xcab06a,
+      nickel: 0xcad0c8,
+      keycapBg: '#ede6d3',
+      keycapFg: '#1e241b',
+      keycapTh: '#3d4f2e',
+      keycapRing: '#7d806f',
+      badgeBg: '#273022',
+      badgeFg: '#e2ca82',
+      swatch: 'linear-gradient(135deg, #4b5c40, #20291b)'
     }
   };
 
@@ -1890,9 +1938,11 @@
     }
 
     setInkColor(color) {
-      this.inkColor = color === 'red' ? 'red' : 'black';
+      const inks = global.INK_COLORS;
+      const def = inks && inks[color];
+      this.inkColor = def ? color : 'black';
       if (this.ribbonMat) {
-        this.ribbonMat.color.setHex(this.inkColor === 'red' ? 0x8f1f1c : 0x151314);
+        this.ribbonMat.color.setHex(def ? def.ribbon : (this.inkColor === 'red' ? 0x8f1f1c : 0x151314));
       }
     }
 

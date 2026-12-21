@@ -3,7 +3,7 @@
   'use strict';
 
   const Thai = window.ThaiEngine;
-  const STORAGE_KEY = 'platen_thai_state_v5';
+  const STORAGE_KEY = 'platen_thai_state_v6';
 
   // Ensure Three.js loaded cleanly
   if (typeof THREE === 'undefined') {
@@ -100,8 +100,10 @@
     const pct = Math.round(Math.min(100, paper.getCursorRatio() * 100));
     statusLine.textContent = `Line ${lineNum}/${paper.maxLines} • ${pct}%`;
 
+    const inkDef = (window.INK_COLORS && window.INK_COLORS[paper.inkColor]) || { label: 'Black', hex: '#2b2723' };
     statusInkDot.classList.toggle('red', paper.inkColor === 'red');
-    statusInkText.textContent = paper.inkColor === 'red' ? 'Red' : 'Black';
+    statusInkDot.style.background = inkDef.hex;
+    statusInkText.textContent = inkDef.label;
 
     statusLang.textContent = state.clickLang === 'th' ? 'TH' : 'EN';
     stackCount.textContent = state.sheets.length > 0 ? ` (${state.sheets.length})` : '';
@@ -121,6 +123,7 @@
         fontStyle: paper.fontStyle,
         spacingMode: paper.spacingMode,
         inkColor: paper.inkColor,
+        boldMode: paper.boldMode,
         overtypeMode: paper.overtypeMode,
         uniformMode: paper.uniformMode,
         autoWrap: state.autoWrap,
@@ -151,6 +154,7 @@
         paper.setInkColor(saved.inkColor);
         scene.setInkColor(saved.inkColor);
       }
+      if (typeof saved.boldMode === 'boolean') paper.setBoldMode(saved.boldMode);
       if (typeof saved.overtypeMode === 'boolean') paper.setOvertypeMode(saved.overtypeMode);
       if (typeof saved.uniformMode === 'boolean') paper.setUniformMode(saved.uniformMode);
       if (typeof saved.autoWrap === 'boolean') state.autoWrap = saved.autoWrap;
@@ -554,13 +558,18 @@
     });
     const fontSel = $('font-select');
     if (fontSel) fontSel.value = paper.fontStyle;
-    $('toggle-uniform').checked = paper.uniformMode;
+    const tb = $('toggle-bold');
+    if (tb) tb.checked = paper.boldMode;
+    const db = $('demo-bold-text');
+    if (db) db.checked = paper.boldMode;
+    const tu = $('toggle-uniform');
+    if (tu) tu.checked = paper.uniformMode;
     $('toggle-overtype').checked = paper.overtypeMode;
     $('toggle-autowrap').checked = state.autoWrap;
     $('toggle-sound').checked = state.soundEnabled;
     $('volume-slider').value = String(audio.volume);
     $('btn-sound').textContent = state.soundEnabled ? '🔊' : '🔇';
-    $('btn-ink').classList.toggle('active', paper.inkColor === 'red');
+    $('btn-ink').classList.toggle('active', paper.inkColor !== 'black');
     $('btn-move').classList.toggle('active', state.moveMode);
     // Sync all 3 uncapped timing cards (Character / Spacebar / New Line)
     const t = state.timing;
@@ -705,13 +714,16 @@
   });
 
   $('btn-ink').addEventListener('click', () => {
-    const next = paper.inkColor === 'red' ? 'black' : 'red';
+    const keys = Object.keys(window.INK_COLORS || { black: 1, red: 1 });
+    const cur = keys.indexOf(paper.inkColor);
+    const next = keys[(cur + 1) % keys.length];
     paper.setInkColor(next);
     scene.setInkColor(next);
     syncControlsFromState();
     updateStatus();
     saveState();
-    showToast(next === 'red' ? 'Ribbon: Red ink' : 'Ribbon: Black ink', 1100);
+    const label = (window.INK_COLORS && window.INK_COLORS[next]) ? window.INK_COLORS[next].label : next;
+    showToast(`Ribbon: ${label} ink`, 1100);
     focusTyping();
   });
 
@@ -848,6 +860,13 @@
     });
   });
 
+  $('toggle-bold').addEventListener('change', (e) => {
+    paper.setBoldMode(e.target.checked);
+    syncControlsFromState();
+    saveState();
+    showToast(e.target.checked ? 'Bold text ON' : 'Bold text OFF', 1000);
+  });
+
   $('toggle-uniform').addEventListener('change', (e) => {
     paper.setUniformMode(e.target.checked);
     syncControlsFromState();
@@ -873,6 +892,12 @@
     });
   };
   ['char', 'space', 'newline'].forEach(bindTiming);
+
+  $('demo-bold-text').addEventListener('change', (e) => {
+    paper.setBoldMode(e.target.checked);
+    syncControlsFromState();
+    saveState();
+  });
 
   $('demo-uniform-text').addEventListener('change', (e) => {
     paper.setUniformMode(e.target.checked);
