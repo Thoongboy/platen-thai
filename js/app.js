@@ -3,7 +3,7 @@
   'use strict';
 
   const Thai = window.ThaiEngine;
-  const STORAGE_KEY = 'platen_thai_state_v4';
+  const STORAGE_KEY = 'platen_thai_state_v5';
 
   // Ensure Three.js loaded cleanly
   if (typeof THREE === 'undefined') {
@@ -36,11 +36,20 @@
     shiftHeld: false,
     typingQueue: [],
     typingTimer: null,
-    demoCPS: 12,
-    demoSpaceSec: 0.5,
-    demoRandomSpace: true,
-    demoNewlineSec: 1.0,
-    demoUniformRhythm: true,
+    timing: {
+      charRandom: false,
+      charFixed: 12,
+      charMin: 6,
+      charMax: 18,
+      spaceRandom: true,
+      spaceFixed: 0.5,
+      spaceMin: 1.0,
+      spaceMax: 3.0,
+      newlineRandom: false,
+      newlineFixed: 1.0,
+      newlineMin: 0.8,
+      newlineMax: 2.0
+    },
     sheets: [],
     toastTimer: null,
     isFocused: true,
@@ -116,11 +125,7 @@
         autoWrap: state.autoWrap,
         soundEnabled: state.soundEnabled,
         soundMode: state.soundMode,
-        demoCPS: state.demoCPS,
-        demoSpaceSec: state.demoSpaceSec,
-        demoRandomSpace: state.demoRandomSpace,
-        demoNewlineSec: state.demoNewlineSec,
-        demoUniformRhythm: state.demoUniformRhythm,
+        timing: Object.assign({}, state.timing),
         volume: audio.volume,
         clickLang: state.clickLang,
         currentDoc: paper.exportDocument(),
@@ -156,11 +161,9 @@
         state.soundMode = saved.soundMode;
         audio.setMode(saved.soundMode);
       }
-      if (typeof saved.demoCPS === 'number') state.demoCPS = saved.demoCPS;
-      if (typeof saved.demoSpaceSec === 'number') state.demoSpaceSec = saved.demoSpaceSec;
-      if (typeof saved.demoRandomSpace === 'boolean') state.demoRandomSpace = saved.demoRandomSpace;
-      if (typeof saved.demoNewlineSec === 'number') state.demoNewlineSec = saved.demoNewlineSec;
-      if (typeof saved.demoUniformRhythm === 'boolean') state.demoUniformRhythm = saved.demoUniformRhythm;
+      if (saved.timing && typeof saved.timing === 'object') {
+        Object.assign(state.timing, saved.timing);
+      }
       if (typeof saved.volume === 'number') audio.setVolume(saved.volume);
       if (saved.clickLang === 'en' || saved.clickLang === 'th') state.clickLang = saved.clickLang;
       if (Array.isArray(saved.sheets)) state.sheets = saved.sheets;
@@ -289,6 +292,12 @@
     if (btn) btn.textContent = 'Demo';
   }
 
+  function pickRange(minVal, maxVal) {
+    const lo = Math.min(minVal, maxVal);
+    const hi = Math.max(minVal, maxVal);
+    return lo + Math.random() * (hi - lo);
+  }
+
   function startAutoType(text, opts = {}) {
     stopAutoType();
     if (opts.clearFirst) {
@@ -300,12 +309,29 @@
     const btn = $('btn-autotype');
     if (btn) btn.textContent = 'Stop ■';
 
-    const cps = Math.max(2, Math.min(35, opts.cps || state.demoCPS || 12));
-    const baseDelay = 1000 / cps;
-    const uniformRhythm = opts.uniformRhythm !== undefined ? opts.uniformRhythm : state.demoUniformRhythm;
-    const spaceSec = opts.spaceSec !== undefined ? opts.spaceSec : state.demoSpaceSec;
-    const randomSpace = opts.randomSpace !== undefined ? opts.randomSpace : state.demoRandomSpace;
-    const newlineSec = opts.newlineSec !== undefined ? opts.newlineSec : state.demoNewlineSec;
+    const tCfg = opts.timing || state.timing;
+
+    const charDelayMs = () => {
+      if (tCfg.charRandom) {
+        const cps = Math.max(0.05, pickRange(tCfg.charMin, tCfg.charMax));
+        return 1000 / cps;
+      }
+      return 1000 / Math.max(0.05, tCfg.charFixed || 12);
+    };
+
+    const spaceDelayMs = () => {
+      if (tCfg.spaceRandom) {
+        return Math.max(0, pickRange(tCfg.spaceMin, tCfg.spaceMax) * 1000);
+      }
+      return Math.max(0, (tCfg.spaceFixed != null ? tCfg.spaceFixed : 0.5) * 1000);
+    };
+
+    const newlineDelayMs = () => {
+      if (tCfg.newlineRandom) {
+        return Math.max(0, pickRange(tCfg.newlineMin, tCfg.newlineMax) * 1000);
+      }
+      return Math.max(0, (tCfg.newlineFixed != null ? tCfg.newlineFixed : 1.0) * 1000);
+    };
 
     const step = () => {
       if (!state.typingQueue.length) {
@@ -314,29 +340,16 @@
         return;
       }
       const ch = state.typingQueue.shift();
-      let delay = baseDelay;
+      let delay;
       if (ch === '\n') {
         handleReturn();
-        delay = Math.max(150, newlineSec * 1000);
+        delay = newlineDelayMs();
       } else if (ch === ' ') {
         handleTypeChar(ch);
-        if (randomSpace) {
-          // Fresh random pause between 1.0s and 3.0s EVERY single spacebar!
-          delay = 1000 + Math.random() * 2000;
-        } else {
-          delay = Math.max(baseDelay, spaceSec * 1000);
-        }
+        delay = spaceDelayMs();
       } else {
         handleTypeChar(ch);
-        if (!uniformRhythm) {
-          if (Thai.isCombiningMark(ch)) {
-            delay = baseDelay * 0.65;
-          } else if (/[.,!?—]/.test(ch)) {
-            delay = baseDelay * (1.8 + Math.random() * 0.7);
-          } else {
-            delay = baseDelay * (0.78 + Math.random() * 0.55);
-          }
-        }
+        delay = charDelayMs();
       }
       state.typingTimer = setTimeout(step, delay);
     };
@@ -508,17 +521,29 @@
     $('btn-sound').textContent = state.soundEnabled ? '🔊' : '🔇';
     $('btn-ink').classList.toggle('active', paper.inkColor === 'red');
     $('btn-move').classList.toggle('active', state.moveMode);
-    $('demo-speed-slider').value = String(state.demoCPS);
-    $('demo-speed-label').textContent = `${state.demoCPS} chars/sec`;
-    $('demo-space-slider').value = String(state.demoSpaceSec);
-    $('demo-space-slider').disabled = state.demoRandomSpace;
-    $('demo-space-label').textContent = state.demoRandomSpace
-      ? '1.0–3.0s random'
-      : `${state.demoSpaceSec.toFixed(1)}s`;
-    $('demo-newline-slider').value = String(state.demoNewlineSec);
-    $('demo-newline-label').textContent = `${state.demoNewlineSec.toFixed(1)}s`;
-    $('demo-random-space').checked = state.demoRandomSpace;
-    $('demo-uniform-rhythm').checked = state.demoUniformRhythm;
+    // Sync all 3 uncapped timing cards (Character / Spacebar / New Line)
+    const t = state.timing;
+    $('demo-char-random').checked = t.charRandom;
+    $('demo-char-fixed-row').style.display = t.charRandom ? 'none' : 'flex';
+    $('demo-char-range-row').style.display = t.charRandom ? 'flex' : 'none';
+    $('demo-char-fixed').value = String(t.charFixed);
+    $('demo-char-min').value = String(t.charMin);
+    $('demo-char-max').value = String(t.charMax);
+
+    $('demo-space-random').checked = t.spaceRandom;
+    $('demo-space-fixed-row').style.display = t.spaceRandom ? 'none' : 'flex';
+    $('demo-space-range-row').style.display = t.spaceRandom ? 'flex' : 'none';
+    $('demo-space-fixed').value = String(t.spaceFixed);
+    $('demo-space-min').value = String(t.spaceMin);
+    $('demo-space-max').value = String(t.spaceMax);
+
+    $('demo-newline-random').checked = t.newlineRandom;
+    $('demo-newline-fixed-row').style.display = t.newlineRandom ? 'none' : 'flex';
+    $('demo-newline-range-row').style.display = t.newlineRandom ? 'flex' : 'none';
+    $('demo-newline-fixed').value = String(t.newlineFixed);
+    $('demo-newline-min').value = String(t.newlineMin);
+    $('demo-newline-max').value = String(t.newlineMax);
+
     $('demo-uniform-text').checked = paper.uniformMode;
   }
 
@@ -792,36 +817,25 @@
     saveState();
   });
 
-  $('demo-speed-slider').addEventListener('input', (e) => {
-    state.demoCPS = parseInt(e.target.value, 10);
-    $('demo-speed-label').textContent = `${state.demoCPS} chars/sec`;
-    saveState();
-  });
-
-  $('demo-space-slider').addEventListener('input', (e) => {
-    state.demoSpaceSec = parseFloat(e.target.value);
-    if (!state.demoRandomSpace) {
-      $('demo-space-label').textContent = `${state.demoSpaceSec.toFixed(1)}s`;
-    }
-    saveState();
-  });
-
-  $('demo-newline-slider').addEventListener('input', (e) => {
-    state.demoNewlineSec = parseFloat(e.target.value);
-    $('demo-newline-label').textContent = `${state.demoNewlineSec.toFixed(1)}s`;
-    saveState();
-  });
-
-  $('demo-random-space').addEventListener('change', (e) => {
-    state.demoRandomSpace = e.target.checked;
-    syncControlsFromState();
-    saveState();
-  });
-
-  $('demo-uniform-rhythm').addEventListener('change', (e) => {
-    state.demoUniformRhythm = e.target.checked;
-    saveState();
-  });
+  // Wire all 3 timing controls (Random toggle + uncapped fixed/min/max inputs)
+  const bindTiming = (prefix) => {
+    $(`demo-${prefix}-random`).addEventListener('change', (e) => {
+      state.timing[`${prefix}Random`] = e.target.checked;
+      syncControlsFromState();
+      saveState();
+    });
+    ['fixed', 'min', 'max'].forEach((k) => {
+      const cap = k[0].toUpperCase() + k.slice(1);
+      $(`demo-${prefix}-${k}`).addEventListener('input', (e) => {
+        const v = parseFloat(e.target.value);
+        if (!Number.isNaN(v)) {
+          state.timing[`${prefix}${cap}`] = Math.max(prefix === 'char' ? 0.05 : 0, v);
+          saveState();
+        }
+      });
+    });
+  };
+  ['char', 'space', 'newline'].forEach(bindTiming);
 
   $('demo-uniform-text').addEventListener('change', (e) => {
     paper.setUniformMode(e.target.checked);
@@ -837,11 +851,7 @@
     pasteModal.classList.remove('open');
     startAutoType(text, {
       clearFirst,
-      cps: state.demoCPS,
-      spaceSec: state.demoSpaceSec,
-      randomSpace: state.demoRandomSpace,
-      newlineSec: state.demoNewlineSec,
-      uniformRhythm: state.demoUniformRhythm
+      timing: Object.assign({}, state.timing)
     });
     focusTyping();
   });

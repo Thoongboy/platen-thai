@@ -157,39 +157,72 @@
       <div class="sample-chips" id="sample-chips"></div>
       <textarea id="paste-textarea" placeholder="พิมพ์หรือวางข้อความภาษาไทยหรืออังกฤษที่นี่..."></textarea>
 
-      <div class="setting-row" style="margin-top:12px">
-        <div class="setting-label">
-          <span>Typing Speed (ความเร็วตัวอักษร)</span>
-          <strong id="demo-speed-label" style="color:var(--accent)">12 chars/sec</strong>
+      <div class="timing-grid">
+        <!-- Character Speed -->
+        <div class="timing-card">
+          <div class="timing-head">
+            <span>Character Speed (ตัวอักษร)</span>
+            <label class="timing-toggle">
+              <input type="checkbox" id="demo-char-random" />
+              <span>Random</span>
+            </label>
+          </div>
+          <div class="timing-inputs" id="demo-char-fixed-row">
+            <input type="number" class="num-input" id="demo-char-fixed" min="0.1" step="0.5" value="12" />
+            <span class="timing-unit">chars/sec</span>
+          </div>
+          <div class="timing-inputs" id="demo-char-range-row" style="display:none">
+            <input type="number" class="num-input" id="demo-char-min" min="0.1" step="0.5" value="6" />
+            <span class="timing-unit">to</span>
+            <input type="number" class="num-input" id="demo-char-max" min="0.1" step="0.5" value="18" />
+            <span class="timing-unit">chars/sec</span>
+          </div>
         </div>
-        <input type="range" id="demo-speed-slider" min="2" max="35" step="1" value="12" />
+
+        <!-- Spacebar Gap -->
+        <div class="timing-card">
+          <div class="timing-head">
+            <span>Spacebar Gap (เว้นวรรค)</span>
+            <label class="timing-toggle">
+              <input type="checkbox" id="demo-space-random" checked />
+              <span>Random</span>
+            </label>
+          </div>
+          <div class="timing-inputs" id="demo-space-fixed-row" style="display:none">
+            <input type="number" class="num-input" id="demo-space-fixed" min="0" step="0.1" value="0.5" />
+            <span class="timing-unit">sec</span>
+          </div>
+          <div class="timing-inputs" id="demo-space-range-row">
+            <input type="number" class="num-input" id="demo-space-min" min="0" step="0.1" value="1.0" />
+            <span class="timing-unit">to</span>
+            <input type="number" class="num-input" id="demo-space-max" min="0" step="0.1" value="3.0" />
+            <span class="timing-unit">sec</span>
+          </div>
+        </div>
+
+        <!-- New Line Pause -->
+        <div class="timing-card">
+          <div class="timing-head">
+            <span>New Line Pause (ขึ้นบรรทัดใหม่)</span>
+            <label class="timing-toggle">
+              <input type="checkbox" id="demo-newline-random" />
+              <span>Random</span>
+            </label>
+          </div>
+          <div class="timing-inputs" id="demo-newline-fixed-row">
+            <input type="number" class="num-input" id="demo-newline-fixed" min="0" step="0.1" value="1.0" />
+            <span class="timing-unit">sec</span>
+          </div>
+          <div class="timing-inputs" id="demo-newline-range-row" style="display:none">
+            <input type="number" class="num-input" id="demo-newline-min" min="0" step="0.1" value="0.8" />
+            <span class="timing-unit">to</span>
+            <input type="number" class="num-input" id="demo-newline-max" min="0" step="0.1" value="2.0" />
+            <span class="timing-unit">sec</span>
+          </div>
+        </div>
       </div>
 
-      <div class="setting-row">
-        <div class="setting-label">
-          <span>Spacebar Gap (จังหวะเว้นวรรค)</span>
-          <strong id="demo-space-label" style="color:var(--accent)">1.0–3.0s random</strong>
-        </div>
-        <input type="range" id="demo-space-slider" min="0" max="3" step="0.1" value="0.5" />
-      </div>
-
-      <div class="setting-row">
-        <div class="setting-label">
-          <span>New Line Pause (จังหวะขึ้นบรรทัดใหม่)</span>
-          <strong id="demo-newline-label" style="color:var(--accent)">1.0s</strong>
-        </div>
-        <input type="range" id="demo-newline-slider" min="0.2" max="4" step="0.1" value="1.0" />
-      </div>
-
-      <div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:8px">
-        <label class="toggle-line" style="gap:8px">
-          <input type="checkbox" id="demo-random-space" checked />
-          <span>Random space gap (1–3s)</span>
-        </label>
-        <label class="toggle-line" style="gap:8px">
-          <input type="checkbox" id="demo-uniform-rhythm" checked />
-          <span>Uniform letter rhythm</span>
-        </label>
+      <div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:10px">
         <label class="toggle-line" style="gap:8px">
           <input type="checkbox" id="demo-uniform-text" checked />
           <span>Uniform text look</span>
